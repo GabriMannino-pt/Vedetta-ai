@@ -1,6 +1,7 @@
 import { analyzeProspectFactual } from '../scoring/modeScorer';
 import { calculatePipelineMetrics } from '../crm/dealEngine';
-import { ProspectLead, DealItem } from '../types';
+import { DealItem } from '../types';
+import { DiscoveredSchoolRaw } from '../discovery/scoutEngine';
 
 /**
  * Official JSON-RPC 2.0 Model Context Protocol (MCP) Server Implementation for Vedetta-AI.
@@ -134,30 +135,37 @@ export class VedettaMcpServer {
 
     if (toolName === 'vedetta_score_prospect') {
       const mode = String(args.mode || 'vedetta');
-      const rawLead: any = {
-        mode,
+      const website = String(args.website || 'https://example.com');
+      let domain = 'example.com';
+      try {
+        domain = new URL(website).hostname;
+      } catch {
+        domain = website;
+      }
+      const rawInput: DiscoveredSchoolRaw = {
         name: String(args.company_name || 'Unknown Corp'),
         city: String(args.city || 'Milano'),
-        website: String(args.website || 'https://example.com'),
-        email: null,
-        phone: null,
-        social: null,
-        estimated_size: '10-50',
-        key_signals: ['B2B_AUTOMATION_INTENT'],
-        evidences: [
+        website,
+        domain,
+        pagesCrawled: [
           {
-            claim: 'Verified HTTPS company domain',
-            status: 'FACT',
-            source_url: String(args.website || 'https://example.com'),
-            source_page: '/',
-            evidence_text: 'Active domain verified via MCP tool invocation',
-            confidence: 0.95,
+            url: website,
+            pageType: 'homepage',
+            text: `Consulenza B2B software house sales outbound (${String(args.company_name || 'Unknown Corp')})`,
+            pdfLinks: [],
           },
         ],
-        pain_points: ['Manual data entry and reconciliation bottlenecks'],
+        emails: [],
+        phones: [],
+        socials: {},
+        detectedPdfForms: [],
+        detectedCompetitors: [],
+        hasManualPaymentKeywords: false,
+        hasWhatsappBookingKeywords: false,
+        rawSnippets: [],
       };
 
-      const scored = analyzeProspectFactual(rawLead as ProspectLead, mode as any);
+      const scored = analyzeProspectFactual(rawInput, mode as any);
 
       return {
         jsonrpc: '2.0',
@@ -168,11 +176,11 @@ export class VedettaMcpServer {
               type: 'text',
               text: JSON.stringify(
                 {
-                  company_name: rawLead.name,
+                  company_name: rawInput.name,
                   mode,
                   classification: scored?.classification || 'B',
                   score_breakdown: scored?.score_breakdown || null,
-                  verified_facts: rawLead.evidences.length,
+                  verified_facts: scored?.evidences?.length ?? 0,
                 },
                 null,
                 2
