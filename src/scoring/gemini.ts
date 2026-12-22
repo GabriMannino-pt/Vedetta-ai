@@ -151,16 +151,16 @@ export async function scorePost(post: RawPost): Promise<ScoringResult | null> {
       const isLastAttempt = attempt === maxRetries + 1;
       const isRateLimit = err?.status === 429 || err?.message?.includes('429');
 
+      if (isLastAttempt) {
+        console.error(`[GEMINI] ❌ Scoring fallito per "${post.title.substring(0, 60)}..." dopo ${maxRetries + 1} tentativi:`, err.message);
+        return null;
+      }
+
       if (isRateLimit) {
         const waitMs = 60_000; // Gemini free tier: aspetta 1 minuto intero per sbloccare la quota
         console.warn(`[GEMINI] ⚠️  Rate limited, attendo ${waitMs / 1000}s...`);
         await sleep(waitMs);
         continue;
-      }
-
-      if (isLastAttempt) {
-        console.error(`[GEMINI] ❌ Scoring fallito per "${post.title.substring(0, 60)}..." dopo ${maxRetries + 1} tentativi:`, err.message);
-        return null;
       }
 
       console.warn(`[GEMINI] ⚠️  Tentativo ${attempt}/${maxRetries + 1} fallito, retry...`);

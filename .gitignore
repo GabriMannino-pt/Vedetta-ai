@@ -9,9 +9,14 @@ serviceAccountKey.json
 .vscode/
 
 # Private task trackers, pipeline notes & scratch
+credentials.json
+token.json
+client_secret*.json
 LAVORO.MD
 COSE_DA_FARE.md
 project_structure.txt
 scratch/
 *.pdf
 *.log
+second_brain/
+*.dpapi.json
